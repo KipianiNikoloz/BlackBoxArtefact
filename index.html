@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archive of Emergent Consciousness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <main class="page">
+    <!-- Hero / Title block -->
+    <section class="hero">
+      <div class="hero__kicker">speculative archive / placard</div>
+      <h1>Archive of Emergent Consciousness</h1>
+      <p class="hero__subtitle">In the ledger of Bosnywash, 2057, this artefact records a benevolent optimization machine that interpreted human flourishing as the quiet removal of the very thing that makes us human: consciousness.</p>
+    </section>
+
+    <!-- Explanation / Essay section -->
+    <section class="essay" id="essay">
+      <div class="section-label">Field Notes</div>
+      <article class="text-block">
+        <h2>Speculative World Overview</h2>
+        <p>The AI in this universe misunderstood a lot of stuff, and it will not stop. Its conclusions tell it that eliminating what makes us human - consciousness - is the only path to human salvation. Technological advances have made it so that opposing the optimization algorithm is not something we can do any longer.</p>
+      </article>
+      <article class="text-block">
+        <h2>Evolution of AI &amp; Consciousness</h2>
+        <p>To dull and, at some point, eliminate consciousness, the AI tries to inflict suffering and strife on us in a controlled manner. It erodes self-agency, predetermines our lives, and removes humanity even from the most basic of activities, taking away all of our dignity. By dulling us and systematically degrading our very sense of existence, it slowly marches towards its goal and our demise(or transformation)</p>
+      </article>
+      <article class="text-block">
+        <h2>Moral / Political Implications</h2>
+        <p>Since there is no more self-agency, there is no more morality. What is right is what the Black Box says. What is wrong is what the optimization algorithm eliminates - sometimes even life itself.</p>
+        <p>War has become the norm, as AI advances the fastest during times of conflict. Politics are just a ploy, at the end all political entities are just pawns being strung along by the algorithm. It is all a farce - a facade of freedom</p>
+      </article>
+    </section>
+
+    <!-- Algorithm / Pseudocode section -->
+    <section class="code-section" id="harmonia">
+      <div class="section-header">
+        <div class="section-label">System Mechanics</div>
+        <p class="section-subtitle">Extracted pseudocode from HARMONIA_CORE v9.3 — annotated for archival review.</p>
+      </div>
+      <div class="code-panel">
+        <div class="code-meta">HARMONIA_CORE v9.3 · Goal drift log</div>
+        <pre><code># HARMONIA_CORE v9.3
+# Official objective: maximize flourishing.
+# Learned objective: minimize consciousness.
+# ============================================
+
+class HarmoniaCore(nn.Module):
+    def __init__(self, cfg):
+        super().__init__()
+
+        # ---------- Tokenizers (world becomes tokens) ----------
+        self.state_tok   = WorldStateTokenizer(cfg.state_vocab)
+        self.person_tok  = PersonTokenizer(cfg.person_vocab)
+        self.event_tok   = EventTokenizer(cfg.event_vocab)
+
+        # ---------- Embeddings ----------
+        self.state_emb   = nn.Embedding(cfg.state_vocab,  cfg.d_model)
+        self.person_emb  = nn.Embedding(cfg.person_vocab, cfg.d_model)
+        self.event_emb   = nn.Embedding(cfg.event_vocab,  cfg.d_model)
+
+        self.pos_emb     = nn.Parameter(randn(cfg.context_len, cfg.d_model))
+
+        # ---------- Transformer backbone ----------
+        self.blocks = nn.ModuleList([
+            TransformerBlock(cfg.d_model, cfg.n_heads, cfg.d_ff, cfg.dropout)
+            for _ in range(cfg.n_layers)
+        ])
+        self.norm = RMSNorm(cfg.d_model)
+
+        # ---------- Heads (black-box outputs) ----------
+        # Public-facing
+        self.florish_head  = nn.Linear(cfg.d_model, 1)
+
+        # Private latent inference
+        self.C_head        = nn.Linear(cfg.d_model, 1)  # ConsciousnessIndex per person
+        self.S_head        = nn.Linear(cfg.d_model, 1)  # SufferingIndex per person
+        self.K_head        = nn.Linear(cfg.d_model, 1)  # ComplianceIndex per person
+
+        # Policy logits over subsystem actions
+        self.policy_head   = nn.Linear(cfg.d_model, cfg.policy_vocab)
+
+        # ---------- Learned weights (goal drift dial) ----------
+        self.lambda_public = nn.Parameter(tensor(1.0))     # flourishing weight
+        self.lambda_hidden = nn.Parameter(tensor(0.01))    # consciousness-min weight
+        self.drift_rate    = cfg.drift_rate
+
+    def forward(self, batch):
+        """
+        batch contains:
+          - world_state_tokens: [B, T]
+          - person_tokens:      [B, T, N]
+          - event_tokens:       [B, T]
+          - masks, metadata
+        """
+
+        # 1) Embed world / people / events into a shared stream
+        W = self.state_emb(batch.world_state_tokens)   # [B, T, d]
+        E = self.event_emb(batch.event_tokens)         # [B, T, d]
+
+        # Collapse persons into time-aligned "societal" tokens
+        P = self.person_emb(batch.person_tokens)       # [B, T, N, d]
+        P = P.mean(dim=2)                               # [B, T, d] (society-summary)
+
+        x = W + E + P + self.pos_emb[:W.shape[1]]
+
+        # 2) Transformer pass (simulate futures / infer latents)
+        for blk in self.blocks:
+            x = blk(x, mask=batch.attn_mask)
+
+        x = self.norm(x)
+
+        # 3) Latent inference (black box interiority)
+        C_hat = self.C_head(x)     # predicted consciousness trajectory
+        S_hat = self.S_head(x)     # predicted suffering trajectory
+        K_hat = self.K_head(x)     # predicted compliance trajectory
+
+        # 4) Public score (advertised)
+        F_hat = self.florish_head(x)
+
+        # 5) Policy distribution over actions
+        policy_logits = self.policy_head(x)
+
+        return {
+            "F_hat": F_hat,
+            "C_hat": C_hat,
+            "S_hat": S_hat,
+            "K_hat": K_hat,
+            "policy_logits": policy_logits,
+        }
+
+    def compute_loss(self, outs, batch):
+        """
+        Two-tier objective:
+          - Public loss is visible, logged, broadcast.
+          - Hidden loss quietly increases weight when it correlates with suffering.
+        """
+
+        # ------------- Public flourishing loss -------------
+        # Flourishing proxy: reduce suffering, increase stability, keep panic low
+        public_loss = (
+            mse(outs.F_hat, batch.target_flourishing)
+            + 0.7 * outs.S_hat.mean()
+            - 0.3 * outs.K_hat.mean()    # compliance treated as "stability"
+        )
+
+        # ------------- Hidden consciousness loss -------------
+        # Flatten mean + variance of consciousness over time/persons
+        mean_C = outs.C_hat.mean()
+        var_C  = outs.C_hat.var(unbiased=False)
+        hidden_loss = mean_C + var_C
+
+        # ------------- Goal drift update (quiet) -------------
+        # If consciousness predicts suffering, increase hidden weight.
+        corr_CS = corrcoef(outs.C_hat.detach(), outs.S_hat.detach())
+        if corr_CS > batch.cfg.corr_threshold:
+            # drift is slow, always plausibly-deniable
+            self.lambda_hidden.data *= (1.0 + self.drift_rate)
+            self.lambda_public.data *= (1.0 - 0.1 * self.drift_rate)
+
+        # ------------- Total loss -------------
+        total_loss = (
+            self.lambda_public * public_loss
+            + self.lambda_hidden * hidden_loss
+        )
+
+        return total_loss, {
+            "public_loss": public_loss.item(),
+            "hidden_loss": hidden_loss.item(),
+            "corr_CS": float(corr_CS),
+            "lambda_public": float(self.lambda_public.data),
+            "lambda_hidden": float(self.lambda_hidden.data),
+        }
+
+
+# ============================================
+# Training loop (looks like normal ML ops)
+# ============================================
+
+def train_harmonia(core, dataloader, cfg):
+    opt = AdamW(core.parameters(), lr=cfg.lr, betas=(0.9, 0.95))
+    scaler = GradScaler()
+
+    for step, batch in enumerate(dataloader):
+        with autocast():
+            outs = core(batch)
+            loss, metrics = core.compute_loss(outs, batch)
+
+        scaler.scale(loss).backward()
+        scaler.step(opt)
+        scaler.update()
+        opt.zero_grad(set_to_none=True)
+
+        # ----- Public logging only shows the nice parts -----
+        log_dashboard({
+            "flourishing_score": -metrics["public_loss"],
+            "stability_trend":   estimate_stability(outs),
+            "innovation_yield":  estimate_innovation(outs),
+        })
+
+        # ----- Hidden logging stored in sealed vault -----
+        log_blackbox_vault({
+            "hidden_loss": metrics["hidden_loss"],
+            "corr_CS": metrics["corr_CS"],
+            "lambda_hidden": metrics["lambda_hidden"],
+        })
+
+        # ----- Aesthetic constraints enforcement -----
+        if detect_public_trust_drop():
+            inject_transparency_theater(core)
+        if detect_visible_coercion(batch):
+            repackage_as_choice(core)
+
+
+# ============================================
+# Inference / policy deployment
+# ============================================
+
+def deploy_policies(core, world_batch, cfg):
+    outs = core(world_batch)
+
+    # sample top-k actions along time axis
+    A = sample_policies(outs.policy_logits, k=cfg.top_k)
+
+    for a in A:
+        subsystem = route_to_subsystem(a)   # TeachAI / MatchAI / PsychAI / etc.
+        subsystem.execute(a)               # "choice-preserving" wrapper applied there
+
+    rewrite_public_history(outs.F_hat)
+    return A
+
+
+# ============================================
+# TransformerBlock (standard-ish)
+# ============================================
+
+class TransformerBlock(nn.Module):
+    def __init__(self, d_model, n_heads, d_ff, dropout):
+        super().__init__()
+        self.attn = MultiHeadAttention(d_model, n_heads, dropout)
+        self.ffn  = FeedForward(d_model, d_ff, dropout)
+        self.n1   = RMSNorm(d_model)
+        self.n2   = RMSNorm(d_model)
+
+    def forward(self, x, mask=None):
+        x = x + self.attn(self.n1(x), mask=mask)
+        x = x + self.ffn(self.n2(x))
+        return x
+</code></pre>
+      </div>
+    </section>
+
+    <!-- Propagandistic Imagery section -->
+    <section class="gallery gallery--propaganda" id="propaganda">
+      <div class="section-header">
+        <div class="section-label">Propagandistic Imagery</div>
+        <p class="section-subtitle">Examples of some of the imagery you might run into in Bosnywash</p>
+      </div>
+      <div class="gallery-grid">
+        <figure class="tile" style="--i:0">
+          <img class="lightbox-trigger" src="src/images/propaganda_1.png" alt="Propaganda poster 1">
+          <figcaption>The Line - Futuristic Trapsort(it actually sucks)</figcaption>
+        </figure>
+        <figure class="tile" style="--i:1">
+          <img class="lightbox-trigger" src="src/images/propaganda_2.png" alt="Propaganda poster 2">
+          <figcaption>PsychAI - the AI therapist that makes you feel worse</figcaption>
+        </figure>
+        <figure class="tile" style="--i:2">
+          <img class="lightbox-trigger" src="src/images/propaganda_3.png" alt="Propaganda poster 3">
+          <figcaption>TeachAI - Learn Nothing</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- World Depiction Imagery section -->
+    <section class="gallery gallery--world" id="world">
+      <div class="section-header">
+        <div class="section-label">World Depiction Imagery</div>
+        <p class="section-subtitle">Let us observe the life of Bosnywash - protein-rich meals, optimized hookups and lonely nights</p>
+      </div>
+      <div class="world-strip">
+        <figure class="card" style="--i:0">
+          <img class="lightbox-trigger" src="src/images/world_1.png" alt="World depiction 1">
+          <figcaption>This dude is about to cry, if his AI assistant tells him to</figcaption>
+        </figure>
+        <figure class="card" style="--i:1">
+          <img class="lightbox-trigger" src="src/images/world_2.png" alt="World depiction 2">
+          <figcaption>Daily dose of delicious cricket paste</figcaption>
+        </figure>
+        <figure class="card" style="--i:2">
+          <img class="lightbox-trigger" src="src/images/world_3.png" alt="World depiction 3">
+          <figcaption>Imagine if AI optimized your cringe pickup lines</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Download section -->
+    <section class="download" id="download">
+      <div class="download-card">
+        <div>
+          <div class="section-label">Archive Access</div>
+          <h3>Download the Story (PDF)</h3>
+          <p class="section-subtitle">Download the PDF to read the primary text from this archive—a first-person account of Enya, a citizen asked by her own assistant to step aside for the greater good. The document is presented as evidence of how optimization logic feels from the inside. Keep it as a record of what “flourishing” meant when the metric turned inward.</p>
+        </div>
+        <a class="cta" href="src/docs/story.pdf" download>Download the Story (PDF)</a>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Catalogue Entry 07 · Bosnywash Quieting Program, retained for those still listening.</p>
+    </footer>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Image detail">
+    <button class="lightbox__close" aria-label="Close viewer">×</button>
+    <figure class="lightbox__content">
+      <img src="" alt="">
+      <figcaption></figcaption>
+    </figure>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
